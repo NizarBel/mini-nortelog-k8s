@@ -33,7 +33,7 @@ jobs:
 
       - name: Levantar el entorno (make cluster secret deploy test)
         run: |
-          cp .env.example .env
+          printf 'POSTGRES_USER=nortelog\nPOSTGRES_PASSWORD=ci-prueba\nPOSTGRES_DB=nortelog\n' > .env
           make cluster secret deploy test
 
       - name: Ejecutar las 7 pruebas

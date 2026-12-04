@@ -26,11 +26,10 @@ ss -ltn | grep ':8080 ' || echo "8080 libre"
 ```bash
 git clone https://github.com/NizarBel/mini-nortelog-k8s.git
 cd mini-nortelog-k8s
-cp .env.example .env
-nano .env        # cambia POSTGRES_PASSWORD
+nano .env        # rellena POSTGRES_USER, POSTGRES_PASSWORD y POSTGRES_DB
 ```
 
-**Correcto:** `git status` no muestra `.env` (está en `.gitignore`).
+**Correcto:** las tres variables tienen valor. **No hagas `git add .env`** con la contraseña puesta: en el repositorio el `.env` se sube vacío.
 
 ## 2. Crear el clúster
 

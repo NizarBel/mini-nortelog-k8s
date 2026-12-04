@@ -1,5 +1,5 @@
 # mini-nortelog-k8s: ciclo de vida completo del entorno.
-# Arranque rápido:  cp .env.example .env && make cluster secret deploy test
+# Arranque rápido: rellenar .env y después make cluster secret deploy test
 
 CLUSTER   := mini-nortelog
 NAMESPACE := mini-nortelog
@@ -27,8 +27,11 @@ cluster: ## Crea el clúster desde k3d/cluster.yaml (si no existe)
 	fi
 	$(KUBECTL) get nodes -o wide
 
-secret: ## Crea (o actualiza) el Secret de PostgreSQL a partir de .env
-	@test -f .env || { echo "Falta .env: ejecuta 'cp .env.example .env'"; exit 1; }
+secret: ## Crea (o actualiza) el Secret de PostgreSQL a partir de .env (relleno)
+	@test -f .env || { echo "Falta el fichero .env"; exit 1; }
+	@for v in POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB; do \
+	  grep -qE "^$$v=.+" .env || { echo "Falta el valor de $$v en .env"; exit 1; }; \
+	done
 	$(KUBECTL) apply -f k8s/namespace.yaml
 	$(KUBECTL) -n $(NAMESPACE) create secret generic postgres-secret \
 	  --from-env-file=.env --dry-run=client -o yaml | \
