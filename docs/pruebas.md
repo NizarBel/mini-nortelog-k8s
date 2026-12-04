@@ -405,7 +405,7 @@ resolvió con `make destroy` y `make cluster secret deploy test` (volumen nuevo)
 ## Cómo repetir las pruebas
 
 ```bash
-cp .env.example .env
+nano .env      # rellenar POSTGRES_USER, POSTGRES_PASSWORD y POSTGRES_DB
 make cluster secret deploy test
 scripts/pruebas.sh todas            # o una sola: scripts/pruebas.sh 5
 ```

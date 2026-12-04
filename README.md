@@ -116,7 +116,7 @@ sudo install -m 0755 kubectl /usr/local/bin/kubectl
 ```bash
 git clone https://github.com/NizarBel/mini-nortelog-k8s.git
 cd mini-nortelog-k8s
-
+nano .env          # rellena POSTGRES_USER, POSTGRES_PASSWORD y POSTGRES_DB
 make cluster secret deploy test
 ```
 
@@ -146,8 +146,8 @@ mini-nortelog-k8s/
 ├── README.md
 ├── LICENSE                     # MIT
 ├── CHANGELOG.md                # cambios de cada versión
-├── .gitignore                  # .env, kubeconfig
-├── .env.example                # credenciales de ejemplo (las reales, en .env)
+├── .gitignore                  # kubeconfig
+├── .env                        # variables de PostgreSQL, vacías: se rellenan en local
 ├── .yamllint
 ├── Makefile                    # ciclo de vida completo
 ├── k3d/
