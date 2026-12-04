@@ -1,0 +1,17 @@
+# Credenciales reales: nunca en Git (se sube solo .env.example)
+.env
+*.env
+!.env.example
+
+# Kubeconfig: el que genera k3d tiene credenciales de administrador del clúster
+kubeconfig
+kubeconfig*
+*.kubeconfig
+.kube/
+
+# Evidencias temporales y ficheros del sistema
+/tmp/
+*.log
+.DS_Store
+.vscode/
+.idea/

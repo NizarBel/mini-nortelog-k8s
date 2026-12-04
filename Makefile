@@ -1,0 +1,45 @@
+# mini-nortelog-k8s: ciclo de vida completo del entorno.
+# Arranque rápido:  cp .env.example .env && make cluster secret deploy test
+
+CLUSTER   := mini-nortelog
+NAMESPACE := mini-nortelog
+CONTEXT   := k3d-$(CLUSTER)
+KUBECTL   := kubectl --context $(CONTEXT)
+PORT      := 8080
+TIMEOUT   := 180s
+
+.DEFAULT_GOAL := help
+.PHONY: help cluster secret deploy test images stop start destroy status
+
+help: ## Muestra esta ayuda
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | \
+	  awk 'BEGIN {FS = ":.*## "}; {printf "  make %-9s %s\n", $$1, $$2}'
+
+cluster: ## Crea el clúster desde k3d/cluster.yaml (si no existe)
+	@if k3d cluster list $(CLUSTER) >/dev/null 2>&1; then \
+	  echo "El clúster $(CLUSTER) ya existe"; \
+	else \
+	  k3d cluster create --config k3d/cluster.yaml; \
+	fi
+	$(KUBECTL) get nodes -o wide
+
+secret: ## Crea (o actualiza) el Secret de PostgreSQL a partir de .env
+	@test -f .env || { echo "Falta .env: ejecuta 'cp .env.example .env'"; exit 1; }
+	$(KUBECTL) apply -f k8s/namespace.yaml
+	$(KUBECTL) -n $(NAMESPACE) create secret generic postgres-secret \
+	  --from-env-file=.env --dry-run=client -o yaml | \
+	  $(KUBECTL) label --local -f - -o yaml app=postgres part-of=mini-nortelog | \
+	  $(KUBECTL) apply -f -
+
+stop: ## Para el clúster sin borrarlo (libera memoria en WSL)
+	k3d cluster stop $(CLUSTER)
+
+start: ## Arranca de nuevo el clúster parado
+	k3d cluster start $(CLUSTER)
+	$(KUBECTL) get nodes
+
+destroy: ## Borra el clúster (y los datos de local-path)
+	k3d cluster delete $(CLUSTER)
+
+status: ## Muestra el estado de los objetos del namespace
+	$(KUBECTL) -n $(NAMESPACE) get all,ingress,pvc,configmap,secret -o wide
