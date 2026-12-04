@@ -8,7 +8,7 @@ KUBECTL   := kubectl --context $(CONTEXT)
 PORT      := 8080
 TIMEOUT   := 180s
 # Hosts publicados en el Ingress (se comprueban con "make test")
-HOSTS     :=
+HOSTS     := web.nortelog.localhost
 
 .DEFAULT_GOAL := help
 .PHONY: help cluster secret deploy test images stop start destroy status
