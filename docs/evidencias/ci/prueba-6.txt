@@ -1,0 +1,199 @@
+# Evidencia de la prueba 6 · 2026-12-04 08:38:41 · runnervmdxvd2
+
+=== Prueba 6 · Persistencia de PostgreSQL (2026-12-04 08:38:41) ===
+
+$ psql_q 'DROP TABLE IF EXISTS envios; CREATE TABLE envios (id serial PRIMARY KEY, destino text, estado text);'
+NOTICE:  table "envios" does not exist, skipping
+DROP TABLE
+CREATE TABLE
+
+$ psql_q "INSERT INTO envios (destino, estado) VALUES ('Bilbao','en reparto'),('Oviedo','entregado'),('Santander','en almacén');"
+INSERT 0 3
+
+$ psql_q 'SELECT * FROM envios;'
+ id |  destino  |   estado   
+----+-----------+------------
+  1 | Bilbao    | en reparto
+  2 | Oviedo    | entregado
+  3 | Santander | en almacén
+(3 rows)
+
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pvc postgres-data
+NAME            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+postgres-data   Bound    pvc-4b880e2c-8510-4e63-b920-ff611259f249   1Gi        RWO            local-path     <unset>                 8m20s
+
+$ kubectl --context k3d-mini-nortelog get pv pvc-4b880e2c-8510-4e63-b920-ff611259f249 -o jsonpath='{.spec.local.path}{"\n"}{.spec.hostPath.path}{"\n"}{.spec.nodeAffinity.required.nodeSelectorTerms[0].matchExpressions[0].values[0]}{"\n"}'
+/var/lib/rancher/k3s/storage/pvc-4b880e2c-8510-4e63-b920-ff611259f249_mini-nortelog_postgres-data
+
+k3d-mini-nortelog-agent-0
+¿Dónde están realmente los datos? Dentro del contenedor Docker del nodo k3d-mini-nortelog-agent-0:
+
+$ docker exec k3d-mini-nortelog-agent-0 sh -c 'ls -d /var/lib/rancher/k3s/storage/*'
+/var/lib/rancher/k3s/storage/pvc-4b880e2c-8510-4e63-b920-ff611259f249_mini-nortelog_postgres-data
+
+$ docker exec k3d-mini-nortelog-agent-0 sh -c 'du -sh /var/lib/rancher/k3s/storage/*'
+47M	/var/lib/rancher/k3s/storage/pvc-4b880e2c-8510-4e63-b920-ff611259f249_mini-nortelog_postgres-data
+
+=== 6a · Borro el Pod de PostgreSQL ===
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog delete pod -l app=postgres
+pod "postgres-59544cfdff-nlqlr" deleted
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -l app=postgres -o wide
+NAME                        READY   STATUS    RESTARTS   AGE   IP           NODE                        NOMINATED NODE   READINESS GATES
+postgres-59544cfdff-mbqtd   1/1     Running   0          6s    10.42.2.14   k3d-mini-nortelog-agent-0   <none>           <none>
+
+$ psql_q 'SELECT * FROM envios;'
+ id |  destino  |   estado   
+----+-----------+------------
+  1 | Bilbao    | en reparto
+  2 | Oviedo    | entregado
+  3 | Santander | en almacén
+(3 rows)
+
+
+=== 6b · make stop y make start ===
+
+$ make stop
+k3d cluster stop mini-nortelog
+INFO[0000] Stopping cluster 'mini-nortelog'             
+INFO[0014] Stopped cluster 'mini-nortelog'              
+
+$ docker ps -a --filter name=k3d-mini-nortelog --format 'table {{.Names}}\t{{.Status}}'
+NAMES                        STATUS
+k3d-mini-nortelog-serverlb   Exited (137) 4 seconds ago
+k3d-mini-nortelog-agent-1    Exited (143) 4 seconds ago
+k3d-mini-nortelog-agent-0    Exited (143) 3 seconds ago
+k3d-mini-nortelog-server-0   Exited (143) Less than a second ago
+
+$ make start
+k3d cluster start mini-nortelog
+INFO[0000] Using the k3d-tools node to gather environment information 
+INFO[0000] Starting new tools node...                   
+INFO[0000] Starting node 'k3d-mini-nortelog-tools'      
+INFO[0000] HostIP: using network gateway 172.18.0.1 address 
+INFO[0000] Starting cluster 'mini-nortelog'             
+INFO[0000] Starting servers...                          
+INFO[0000] Starting node 'k3d-mini-nortelog-server-0'   
+INFO[0003] Starting agents...                           
+INFO[0003] Starting node 'k3d-mini-nortelog-agent-1'    
+INFO[0003] Starting node 'k3d-mini-nortelog-agent-0'    
+INFO[0007] Starting helpers...                          
+INFO[0007] Starting node 'k3d-mini-nortelog-serverlb'   
+INFO[0013] Injecting records for hostAliases (incl. host.k3d.internal) and for 4 network members into CoreDNS configmap... 
+INFO[0015] Started cluster 'mini-nortelog'              
+kubectl --context k3d-mini-nortelog get nodes
+NAME                         STATUS   ROLES                  AGE     VERSION
+k3d-mini-nortelog-agent-0    Ready    <none>                 9m5s    v1.31.5+k3s1
+k3d-mini-nortelog-agent-1    Ready    <none>                 9m7s    v1.31.5+k3s1
+k3d-mini-nortelog-server-0   Ready    control-plane,master   9m19s   v1.31.5+k3s1
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog wait --for=condition=Available deploy --all --timeout=300s
+deployment.apps/adminer condition met
+deployment.apps/envios condition met
+deployment.apps/postgres condition met
+deployment.apps/web condition met
+
+$ psql_q 'SELECT * FROM envios;'
+ id |  destino  |   estado   
+----+-----------+------------
+  1 | Bilbao    | en reparto
+  2 | Oviedo    | entregado
+  3 | Santander | en almacén
+(3 rows)
+
+
+=== 6c · make destroy y make cluster secret deploy ===
+
+$ make destroy
+k3d cluster delete mini-nortelog
+INFO[0000] Deleting cluster 'mini-nortelog'             
+INFO[0007] Deleting cluster network 'k3d-mini-nortelog' 
+INFO[0007] Deleting 1 attached volumes...               
+INFO[0007] Removing cluster details from default kubeconfig... 
+INFO[0007] Removing standalone kubeconfig file (if there is one)... 
+INFO[0007] Successfully deleted cluster mini-nortelog!  
+
+$ docker volume ls --filter name=k3d-mini-nortelog
+DRIVER    VOLUME NAME
+
+$ make cluster secret deploy
+INFO[0000] Using config file k3d/cluster.yaml (k3d.io/v1alpha5#simple) 
+INFO[0000] portmapping '8080:80' targets the loadbalancer: defaulting to [servers:*:proxy agents:*:proxy] 
+INFO[0000] Prep: Network                                
+INFO[0000] Created network 'k3d-mini-nortelog'          
+INFO[0000] Created image volume k3d-mini-nortelog-images 
+INFO[0000] Starting new tools node...                   
+INFO[0000] Starting node 'k3d-mini-nortelog-tools'      
+INFO[0001] Creating node 'k3d-mini-nortelog-server-0'   
+INFO[0001] Creating node 'k3d-mini-nortelog-agent-0'    
+INFO[0001] Creating node 'k3d-mini-nortelog-agent-1'    
+INFO[0001] Creating LoadBalancer 'k3d-mini-nortelog-serverlb' 
+INFO[0001] Using the k3d-tools node to gather environment information 
+INFO[0001] HostIP: using network gateway 172.18.0.1 address 
+INFO[0001] Starting cluster 'mini-nortelog'             
+INFO[0001] Starting servers...                          
+INFO[0001] Starting node 'k3d-mini-nortelog-server-0'   
+INFO[0004] Starting agents...                           
+INFO[0004] Starting node 'k3d-mini-nortelog-agent-0'    
+INFO[0004] Starting node 'k3d-mini-nortelog-agent-1'    
+INFO[0007] Starting helpers...                          
+INFO[0007] Starting node 'k3d-mini-nortelog-serverlb'   
+INFO[0013] Injecting records for hostAliases (incl. host.k3d.internal) and for 4 network members into CoreDNS configmap... 
+INFO[0015] Cluster 'mini-nortelog' created successfully! 
+INFO[0015] You can now use it like this:                
+kubectl cluster-info
+kubectl --context k3d-mini-nortelog get nodes -o wide
+NAME                         STATUS   ROLES                  AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION     CONTAINER-RUNTIME
+k3d-mini-nortelog-agent-0    Ready    <none>                 9s    v1.31.5+k3s1   172.18.0.3    <none>        K3s v1.31.5+k3s1   7.0.0-1020-azure   containerd://1.7.23-k3s2
+k3d-mini-nortelog-agent-1    Ready    <none>                 9s    v1.31.5+k3s1   172.18.0.4    <none>        K3s v1.31.5+k3s1   7.0.0-1020-azure   containerd://1.7.23-k3s2
+k3d-mini-nortelog-server-0   Ready    control-plane,master   12s   v1.31.5+k3s1   172.18.0.2    <none>        K3s v1.31.5+k3s1   7.0.0-1020-azure   containerd://1.7.23-k3s2
+kubectl --context k3d-mini-nortelog apply -f k8s/namespace.yaml
+namespace/mini-nortelog created
+kubectl --context k3d-mini-nortelog -n mini-nortelog create secret generic postgres-secret \
+  --from-env-file=.env --dry-run=client -o yaml | \
+  kubectl --context k3d-mini-nortelog label --local -f - -o yaml app=postgres part-of=mini-nortelog | \
+  kubectl --context k3d-mini-nortelog apply -f -
+secret/postgres-secret created
+kubectl --context k3d-mini-nortelog apply -k k8s
+namespace/mini-nortelog unchanged
+configmap/web-html created
+service/adminer created
+service/envios created
+service/postgres created
+service/web created
+persistentvolumeclaim/postgres-data created
+deployment.apps/adminer created
+deployment.apps/envios created
+deployment.apps/postgres created
+deployment.apps/web created
+ingress.networking.k8s.io/nortelog created
+deployment.apps/adminer condition met
+deployment.apps/envios condition met
+deployment.apps/postgres condition met
+deployment.apps/web condition met
+deployment "adminer" successfully rolled out
+deployment "envios" successfully rolled out
+deployment "postgres" successfully rolled out
+deployment "web" successfully rolled out
+kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -o wide
+NAME                        READY   STATUS    RESTARTS   AGE   IP          NODE                         NOMINATED NODE   READINESS GATES
+adminer-89689d47-vr479      1/1     Running   0          23s   10.42.0.3   k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-85hlv     1/1     Running   0          23s   10.42.0.4   k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-97khq     1/1     Running   0          23s   10.42.2.4   k3d-mini-nortelog-server-0   <none>           <none>
+envios-56d965bb45-hzwh8     1/1     Running   0          23s   10.42.1.4   k3d-mini-nortelog-agent-1    <none>           <none>
+postgres-59544cfdff-nrtvx   1/1     Running   0          23s   10.42.0.7   k3d-mini-nortelog-agent-0    <none>           <none>
+web-6fcb585bc-fjdcs         1/1     Running   0          23s   10.42.1.5   k3d-mini-nortelog-agent-1    <none>           <none>
+web-6fcb585bc-wrlfz         1/1     Running   0          23s   10.42.2.5   k3d-mini-nortelog-server-0   <none>           <none>
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pvc postgres-data
+NAME            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+postgres-data   Bound    pvc-d6670871-1bb7-4049-8c08-8b77a11ca05e   1Gi        RWO            local-path     <unset>                 23s
+
+$ psql_q 'SELECT * FROM envios;'
+ERROR:  relation "envios" does not exist
+LINE 1: SELECT * FROM envios;
+                      ^
+command terminated with exit code 1
+(esperado: la tabla ya no existe)

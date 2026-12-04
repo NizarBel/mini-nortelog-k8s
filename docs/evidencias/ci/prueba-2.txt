@@ -1,0 +1,28 @@
+# Evidencia de la prueba 2 · 2026-12-04 08:30:47 · runnervmdxvd2
+
+=== Prueba 2 · Reparto de carga en Envíos (2026-12-04 08:30:47) ===
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -l app=envios -o wide
+NAME                      READY   STATUS    RESTARTS   AGE   IP          NODE                         NOMINATED NODE   READINESS GATES
+envios-56d965bb45-7ddn9   1/1     Running   0          25s   10.42.1.4   k3d-mini-nortelog-agent-1    <none>           <none>
+envios-56d965bb45-lckp5   1/1     Running   0          25s   10.42.2.6   k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-rt79n   1/1     Running   0          25s   10.42.0.8   k3d-mini-nortelog-server-0   <none>           <none>
+
+$ for i in $(seq 12); do curl -s -H "Host: envios.nortelog.localhost" http://localhost:8080 | grep Hostname; done
+Hostname: envios-56d965bb45-7ddn9
+Hostname: envios-56d965bb45-rt79n
+Hostname: envios-56d965bb45-lckp5
+Hostname: envios-56d965bb45-7ddn9
+Hostname: envios-56d965bb45-rt79n
+Hostname: envios-56d965bb45-lckp5
+Hostname: envios-56d965bb45-7ddn9
+Hostname: envios-56d965bb45-rt79n
+Hostname: envios-56d965bb45-lckp5
+Hostname: envios-56d965bb45-7ddn9
+Hostname: envios-56d965bb45-rt79n
+Hostname: envios-56d965bb45-lckp5
+
+Peticiones atendidas por cada Pod:
+      4 Hostname: envios-56d965bb45-7ddn9
+      4 Hostname: envios-56d965bb45-lckp5
+      4 Hostname: envios-56d965bb45-rt79n
