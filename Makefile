@@ -7,6 +7,8 @@ CONTEXT   := k3d-$(CLUSTER)
 KUBECTL   := kubectl --context $(CONTEXT)
 PORT      := 8080
 TIMEOUT   := 180s
+# Hosts publicados en el Ingress (se comprueban con "make test")
+HOSTS     :=
 
 .DEFAULT_GOAL := help
 .PHONY: help cluster secret deploy test images stop start destroy status
@@ -30,6 +32,19 @@ secret: ## Crea (o actualiza) el Secret de PostgreSQL a partir de .env
 	  --from-env-file=.env --dry-run=client -o yaml | \
 	  $(KUBECTL) label --local -f - -o yaml app=postgres part-of=mini-nortelog | \
 	  $(KUBECTL) apply -f -
+
+deploy: ## Despliega todo con kubectl apply -k y espera a que esté listo
+	$(KUBECTL) apply -k k8s
+	@if [ -n "$$($(KUBECTL) -n $(NAMESPACE) get deployment -o name)" ]; then \
+	  $(KUBECTL) -n $(NAMESPACE) wait --for=condition=Available deployment --all --timeout=$(TIMEOUT); \
+	  for d in $$($(KUBECTL) -n $(NAMESPACE) get deployment -o name); do \
+	    $(KUBECTL) -n $(NAMESPACE) rollout status $$d --timeout=$(TIMEOUT); \
+	  done; \
+	fi
+	$(KUBECTL) -n $(NAMESPACE) get pods -o wide
+
+test: ## Comprueba que Traefik y las URLs del Ingress responden
+	@scripts/smoke-test.sh $(PORT) $(HOSTS)
 
 stop: ## Para el clúster sin borrarlo (libera memoria en WSL)
 	k3d cluster stop $(CLUSTER)
