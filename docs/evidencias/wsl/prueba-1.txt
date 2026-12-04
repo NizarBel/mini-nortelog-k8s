@@ -1,0 +1,44 @@
+# Evidencia de la prueba 1 · 2026-12-04 10:55:06 · Biggone
+
+=== Prueba 1 · Autorreparación: borro un Pod de la web (2026-12-04 10:55:06) ===
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -l app=web -o wide
+NAME                  READY   STATUS    RESTARTS   AGE   IP          NODE                         NOMINATED NODE   READINESS GATES
+web-6fcb585bc-2nhhq   1/1     Running   0          12m   10.42.0.5   k3d-mini-nortelog-server-0   <none>           <none>
+web-6fcb585bc-4vrcl   1/1     Running   0          12m   10.42.1.5   k3d-mini-nortelog-agent-1    <none>           <none>
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog delete pod web-6fcb585bc-2nhhq --wait=false
+pod "web-6fcb585bc-2nhhq" deleted
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -l app=web -o wide
+NAME                  READY   STATUS        RESTARTS   AGE   IP          NODE                         NOMINATED NODE   READINESS GATES
+web-6fcb585bc-2nhhq   1/1     Terminating   0          12m   10.42.0.5   k3d-mini-nortelog-server-0   <none>           <none>
+web-6fcb585bc-4vrcl   1/1     Running       0          12m   10.42.1.5   k3d-mini-nortelog-agent-1    <none>           <none>
+web-6fcb585bc-vcdjz   0/1     Pending       0          0s    <none>      k3d-mini-nortelog-agent-0    <none>           <none>
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog wait --for=condition=Available deploy/web --timeout=120s
+deployment.apps/web condition met
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog rollout status deploy/web
+deployment "web" successfully rolled out
+Tiempo hasta volver a tener 2 réplicas disponibles: 16 s
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -l app=web -o wide
+NAME                  READY   STATUS    RESTARTS   AGE   IP          NODE                        NOMINATED NODE   READINESS GATES
+web-6fcb585bc-4vrcl   1/1     Running   0          13m   10.42.1.5   k3d-mini-nortelog-agent-1   <none>           <none>
+web-6fcb585bc-vcdjz   1/1     Running   0          16s   10.42.2.8   k3d-mini-nortelog-agent-0   <none>           <none>
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get replicaset -l app=web
+NAME            DESIRED   CURRENT   READY   AGE
+web-6fcb585bc   2         2         2       13m
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get events --field-selector involvedObject.kind=Pod --sort-by=.lastTimestamp | grep web- | tail -n 8
+11m         Normal    Started     pod/web-6fcb585bc-2nhhq         Started container nginx
+16s         Normal    Killing     pod/web-6fcb585bc-2nhhq         Stopping container nginx
+15s         Normal    Pulling     pod/web-6fcb585bc-vcdjz         Pulling image "nginx:1.27.3-alpine"
+14s         Warning   Unhealthy   pod/web-6fcb585bc-2nhhq         Readiness probe failed: Get "http://10.42.0.5:80/": dial tcp 10.42.0.5:80: connect: connection refused
+2s          Normal    Started     pod/web-6fcb585bc-vcdjz         Started container nginx
+2s          Normal    Pulled      pod/web-6fcb585bc-vcdjz         Successfully pulled image "nginx:1.27.3-alpine" in 12.614s (12.615s including waiting). Image size: 20534112 bytes.
+2s          Normal    Created     pod/web-6fcb585bc-vcdjz         Created container nginx
+1s          Warning   Unhealthy   pod/web-6fcb585bc-vcdjz         Readiness probe failed: Get "http://10.42.2.8:80/": dial tcp 10.42.2.8:80: connect: connection refused
+Web: HTTP 200

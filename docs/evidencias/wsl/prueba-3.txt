@@ -1,0 +1,57 @@
+# Evidencia de la prueba 3 · 2026-12-04 10:56:22 · Biggone
+
+=== Prueba 3 · Escalado de Envíos: 3 -> 5 -> 2 (2026-12-04 10:56:22) ===
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get deploy envios
+NAME     READY   UP-TO-DATE   AVAILABLE   AGE
+envios   3/3     3            3           14m
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog scale deploy/envios --replicas=5
+deployment.apps/envios scaled
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog rollout status deploy/envios --timeout=120s
+Waiting for deployment "envios" rollout to finish: 3 of 5 updated replicas are available...
+Waiting for deployment "envios" rollout to finish: 4 of 5 updated replicas are available...
+deployment "envios" successfully rolled out
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -l app=envios -o wide
+NAME                      READY   STATUS    RESTARTS   AGE   IP          NODE                         NOMINATED NODE   READINESS GATES
+envios-56d965bb45-4hvgv   1/1     Running   0          14m   10.42.2.4   k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-c58vn   1/1     Running   0          5s    10.42.0.8   k3d-mini-nortelog-server-0   <none>           <none>
+envios-56d965bb45-qwl6v   1/1     Running   0          14m   10.42.0.4   k3d-mini-nortelog-server-0   <none>           <none>
+envios-56d965bb45-t8898   1/1     Running   0          5s    10.42.2.9   k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-vbkgw   1/1     Running   0          14m   10.42.1.4   k3d-mini-nortelog-agent-1    <none>           <none>
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog scale deploy/envios --replicas=2
+deployment.apps/envios scaled
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog rollout status deploy/envios --timeout=120s
+deployment "envios" successfully rolled out
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -l app=envios -o wide
+NAME                      READY   STATUS    RESTARTS   AGE   IP          NODE                        NOMINATED NODE   READINESS GATES
+envios-56d965bb45-4hvgv   1/1     Running   0          14m   10.42.2.4   k3d-mini-nortelog-agent-0   <none>           <none>
+envios-56d965bb45-vbkgw   1/1     Running   0          14m   10.42.1.4   k3d-mini-nortelog-agent-1   <none>           <none>
+Vuelvo al estado declarado en Git (3 réplicas):
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog apply -k k8s
+namespace/mini-nortelog unchanged
+configmap/web-html unchanged
+service/adminer unchanged
+service/envios unchanged
+service/postgres unchanged
+service/web unchanged
+persistentvolumeclaim/postgres-data unchanged
+deployment.apps/adminer unchanged
+deployment.apps/envios configured
+deployment.apps/postgres unchanged
+deployment.apps/web unchanged
+ingress.networking.k8s.io/nortelog unchanged
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog rollout status deploy/envios --timeout=120s
+Waiting for deployment "envios" rollout to finish: 2 of 3 updated replicas are available...
+deployment "envios" successfully rolled out
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get deploy envios
+NAME     READY   UP-TO-DATE   AVAILABLE   AGE
+envios   3/3     3            3           14m

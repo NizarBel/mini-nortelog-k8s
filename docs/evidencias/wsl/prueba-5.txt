@@ -1,0 +1,113 @@
+# Evidencia de la prueba 5 · 2026-12-04 11:03:45 · Biggone
+
+=== Prueba 5 · Caída del nodo k3d-mini-nortelog-agent-1 (2026-12-04 11:03:45) ===
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -o wide --sort-by=.spec.nodeName
+NAME                        READY   STATUS    RESTARTS   AGE     IP           NODE                         NOMINATED NODE   READINESS GATES
+adminer-89689d47-mm6cx      1/1     Running   0          21m     10.42.2.3    k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-k9gwq     1/1     Running   0          118s    10.42.2.11   k3d-mini-nortelog-agent-0    <none>           <none>
+postgres-59544cfdff-xmg89   1/1     Running   0          21m     10.42.2.6    k3d-mini-nortelog-agent-0    <none>           <none>
+web-6fcb585bc-vcdjz         1/1     Running   0          8m39s   10.42.2.8    k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-9xct2     1/1     Running   0          115s    10.42.1.8    k3d-mini-nortelog-agent-1    <none>           <none>
+web-6fcb585bc-4vrcl         1/1     Running   0          21m     10.42.1.5    k3d-mini-nortelog-agent-1    <none>           <none>
+envios-56d965bb45-w7mzz     1/1     Running   0          110s    10.42.0.11   k3d-mini-nortelog-server-0   <none>           <none>
+Pods en k3d-mini-nortelog-agent-1 antes de pararlo:
+  - envios-56d965bb45-9xct2
+  - web-6fcb585bc-4vrcl
+
+$ k3d node stop k3d-mini-nortelog-agent-1
+
+Observo cada 15 s durante 7 minutos (t = segundos desde la parada):
+t(s)   hora      web    envios  adminer  postgres     estado del nodo
+2      11:03:47  200    200     200      ok           Ready
+20     11:04:05  000    000     200      ok           Ready
+41     11:04:26  000    200     200      ok           Ready
+59     11:04:44  200    200     200      ok           NotReady
+74     11:04:59  200    200     200      ok           NotReady
+92     11:05:17  200    200     200      ok           NotReady
+107    11:05:32  200    200     200      ok           NotReady
+124    11:05:49  200    200     200      ok           NotReady
+139    11:06:04  200    200     200      ok           NotReady
+157    11:06:22  200    200     200      ok           NotReady
+172    11:06:37  200    200     200      ok           NotReady
+189    11:06:54  200    200     200      ok           NotReady
+204    11:07:09  200    200     200      ok           NotReady
+221    11:07:26  200    200     200      ok           NotReady
+237    11:07:42  200    200     200      ok           NotReady
+254    11:07:59  200    200     200      ok           NotReady
+269    11:08:14  200    200     200      ok           NotReady
+286    11:08:31  200    200     200      ok           NotReady
+301    11:08:46  200    200     200      ok           NotReady
+319    11:09:04  200    200     200      ok           NotReady
+334    11:09:19  200    200     200      ok           NotReady
+351    11:09:36  200    200     200      ok           NotReady
+367    11:09:52  200    200     200      ok           NotReady
+384    11:10:09  200    200     200      ok           NotReady
+399    11:10:24  200    200     200      ok           NotReady
+416    11:10:41  200    200     200      ok           NotReady
+
+$ kubectl --context k3d-mini-nortelog get nodes
+NAME                         STATUS     ROLES                  AGE   VERSION
+k3d-mini-nortelog-agent-0    Ready      <none>                 29m   v1.31.5+k3s1
+k3d-mini-nortelog-agent-1    NotReady   <none>                 29m   v1.31.5+k3s1
+k3d-mini-nortelog-server-0   Ready      control-plane,master   29m   v1.31.5+k3s1
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -o wide --sort-by=.spec.nodeName
+NAME                        READY   STATUS        RESTARTS   AGE    IP           NODE                         NOMINATED NODE   READINESS GATES
+adminer-89689d47-mm6cx      1/1     Running       0          28m    10.42.2.3    k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-k9gwq     1/1     Running       0          9m9s   10.42.2.11   k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-pg9ww     1/1     Running       0          84s    10.42.2.13   k3d-mini-nortelog-agent-0    <none>           <none>
+postgres-59544cfdff-xmg89   1/1     Running       0          28m    10.42.2.6    k3d-mini-nortelog-agent-0    <none>           <none>
+web-6fcb585bc-vcdjz         1/1     Running       0          15m    10.42.2.8    k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-9xct2     1/1     Terminating   0          9m6s   10.42.1.8    k3d-mini-nortelog-agent-1    <none>           <none>
+web-6fcb585bc-4vrcl         1/1     Terminating   0          28m    10.42.1.5    k3d-mini-nortelog-agent-1    <none>           <none>
+envios-56d965bb45-w7mzz     1/1     Running       0          9m1s   10.42.0.11   k3d-mini-nortelog-server-0   <none>           <none>
+web-6fcb585bc-jsd8j         1/1     Running       0          84s    10.42.0.12   k3d-mini-nortelog-server-0   <none>           <none>
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get events --sort-by=.lastTimestamp | grep -Ei 'evict|taint|NodeNotReady|FailedScheduling|Scheduled' | tail -n 20
+9m39s       Normal    Scheduled               pod/envios-5b5d84dd75-9dp4p           Successfully assigned mini-nortelog/envios-5b5d84dd75-9dp4p to k3d-mini-nortelog-server-0
+9m47s       Normal    Scheduled               pod/envios-5b5d84dd75-9zsc5           Successfully assigned mini-nortelog/envios-5b5d84dd75-9zsc5 to k3d-mini-nortelog-agent-0
+28m         Normal    Scheduled               pod/web-6fcb585bc-4vrcl               Successfully assigned mini-nortelog/web-6fcb585bc-4vrcl to k3d-mini-nortelog-agent-1
+9m9s        Normal    Scheduled               pod/envios-56d965bb45-k9gwq           Successfully assigned mini-nortelog/envios-56d965bb45-k9gwq to k3d-mini-nortelog-agent-0
+28m         Normal    Scheduled               pod/envios-56d965bb45-4hvgv           Successfully assigned mini-nortelog/envios-56d965bb45-4hvgv to k3d-mini-nortelog-agent-0
+14m         Normal    Scheduled               pod/envios-56d965bb45-h2jhn           Successfully assigned mini-nortelog/envios-56d965bb45-h2jhn to k3d-mini-nortelog-server-0
+28m         Normal    Scheduled               pod/web-6fcb585bc-2nhhq               Successfully assigned mini-nortelog/web-6fcb585bc-2nhhq to k3d-mini-nortelog-server-0
+84s         Normal    Scheduled               pod/envios-56d965bb45-pg9ww           Successfully assigned mini-nortelog/envios-56d965bb45-pg9ww to k3d-mini-nortelog-agent-0
+28m         Normal    Scheduled               pod/envios-56d965bb45-vbkgw           Successfully assigned mini-nortelog/envios-56d965bb45-vbkgw to k3d-mini-nortelog-agent-1
+27m         Normal    Scheduled               pod/postgres-59544cfdff-xmg89         Successfully assigned mini-nortelog/postgres-59544cfdff-xmg89 to k3d-mini-nortelog-agent-0
+9m6s        Normal    Scheduled               pod/envios-56d965bb45-9xct2           Successfully assigned mini-nortelog/envios-56d965bb45-9xct2 to k3d-mini-nortelog-agent-1
+28m         Normal    Scheduled               pod/adminer-89689d47-mm6cx            Successfully assigned mini-nortelog/adminer-89689d47-mm6cx to k3d-mini-nortelog-agent-0
+14m         Normal    Scheduled               pod/envios-56d965bb45-t8898           Successfully assigned mini-nortelog/envios-56d965bb45-t8898 to k3d-mini-nortelog-agent-0
+15m         Normal    Scheduled               pod/web-6fcb585bc-vcdjz               Successfully assigned mini-nortelog/web-6fcb585bc-vcdjz to k3d-mini-nortelog-agent-0
+84s         Normal    Scheduled               pod/web-6fcb585bc-jsd8j               Successfully assigned mini-nortelog/web-6fcb585bc-jsd8j to k3d-mini-nortelog-server-0
+9m22s       Normal    Scheduled               pod/envios-5b5d84dd75-d88nv           Successfully assigned mini-nortelog/envios-5b5d84dd75-d88nv to k3d-mini-nortelog-agent-1
+6m29s       Warning   NodeNotReady            pod/envios-56d965bb45-9xct2           Node is not ready
+6m29s       Warning   NodeNotReady            pod/web-6fcb585bc-4vrcl               Node is not ready
+84s         Normal    TaintManagerEviction    pod/web-6fcb585bc-4vrcl               Marking for deletion Pod mini-nortelog/web-6fcb585bc-4vrcl
+84s         Normal    TaintManagerEviction    pod/envios-56d965bb45-9xct2           Marking for deletion Pod mini-nortelog/envios-56d965bb45-9xct2
+
+$ k3d node start k3d-mini-nortelog-agent-1
+INFO[0000] Starting node 'k3d-mini-nortelog-agent-1'    
+
+$ kubectl --context k3d-mini-nortelog wait --for=condition=Ready node/k3d-mini-nortelog-agent-1 --timeout=180s
+node/k3d-mini-nortelog-agent-1 condition met
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog wait --for=condition=Available deploy --all --timeout=300s
+deployment.apps/adminer condition met
+deployment.apps/envios condition met
+deployment.apps/postgres condition met
+deployment.apps/web condition met
+Recuperación completa tras arrancar el nodo: 7 s
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -o wide --sort-by=.spec.nodeName
+NAME                        READY   STATUS        RESTARTS   AGE     IP           NODE                         NOMINATED NODE   READINESS GATES
+adminer-89689d47-mm6cx      1/1     Running       0          28m     10.42.2.3    k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-k9gwq     1/1     Running       0          9m17s   10.42.2.11   k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-pg9ww     1/1     Running       0          92s     10.42.2.13   k3d-mini-nortelog-agent-0    <none>           <none>
+postgres-59544cfdff-xmg89   1/1     Running       0          28m     10.42.2.6    k3d-mini-nortelog-agent-0    <none>           <none>
+web-6fcb585bc-vcdjz         1/1     Running       0          15m     10.42.2.8    k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-9xct2     1/1     Terminating   0          9m14s   10.42.1.8    k3d-mini-nortelog-agent-1    <none>           <none>
+web-6fcb585bc-4vrcl         1/1     Terminating   0          28m     10.42.1.5    k3d-mini-nortelog-agent-1    <none>           <none>
+envios-56d965bb45-w7mzz     1/1     Running       0          9m9s    10.42.0.11   k3d-mini-nortelog-server-0   <none>           <none>
+web-6fcb585bc-jsd8j         1/1     Running       0          92s     10.42.0.12   k3d-mini-nortelog-server-0   <none>           <none>
+web=200 envios=200 adminer=200

@@ -1,0 +1,90 @@
+# Evidencia de la prueba 7 · 2026-12-04 11:50:46 · Biggone
+
+=== Prueba 7 · Reconstrucción total desde cero (2026-12-04 11:50:46) ===
+
+$ make destroy
+k3d cluster delete mini-nortelog
+INFO[0000] Deleting cluster 'mini-nortelog'             
+INFO[0007] Deleting cluster network 'k3d-mini-nortelog' 
+INFO[0007] Deleting 1 attached volumes...               
+INFO[0007] Removing cluster details from default kubeconfig... 
+INFO[0007] Removing standalone kubeconfig file (if there is one)... 
+INFO[0007] Successfully deleted cluster mini-nortelog!  
+
+$ make cluster secret deploy test
+INFO[0000] Using config file k3d/cluster.yaml (k3d.io/v1alpha5#simple) 
+INFO[0000] portmapping '8080:80' targets the loadbalancer: defaulting to [servers:*:proxy agents:*:proxy] 
+INFO[0000] Prep: Network                                
+INFO[0000] Created network 'k3d-mini-nortelog'          
+INFO[0000] Created image volume k3d-mini-nortelog-images 
+INFO[0000] Starting new tools node...                   
+INFO[0000] Starting node 'k3d-mini-nortelog-tools'      
+INFO[0001] Creating node 'k3d-mini-nortelog-server-0'   
+INFO[0001] Creating node 'k3d-mini-nortelog-agent-0'    
+INFO[0001] Creating node 'k3d-mini-nortelog-agent-1'    
+INFO[0002] Creating LoadBalancer 'k3d-mini-nortelog-serverlb' 
+INFO[0002] Using the k3d-tools node to gather environment information 
+INFO[0002] Starting new tools node...                   
+INFO[0002] Starting node 'k3d-mini-nortelog-tools'      
+INFO[0004] Starting cluster 'mini-nortelog'             
+INFO[0004] Starting servers...                          
+INFO[0004] Starting node 'k3d-mini-nortelog-server-0'   
+INFO[0009] Starting agents...                           
+INFO[0009] Starting node 'k3d-mini-nortelog-agent-0'    
+INFO[0009] Starting node 'k3d-mini-nortelog-agent-1'    
+INFO[0013] Starting helpers...                          
+INFO[0013] Starting node 'k3d-mini-nortelog-serverlb'   
+INFO[0020] Injecting records for hostAliases (incl. host.k3d.internal) and for 5 network members into CoreDNS configmap... 
+INFO[0023] Cluster 'mini-nortelog' created successfully! 
+INFO[0023] You can now use it like this:                
+kubectl cluster-info
+kubectl --context k3d-mini-nortelog get nodes -o wide
+NAME                         STATUS   ROLES                  AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                      CONTAINER-RUNTIME
+k3d-mini-nortelog-agent-0    Ready    <none>                 10s   v1.31.5+k3s1   172.24.0.5    <none>        K3s v1.31.5+k3s1   6.18.40.1-microsoft-standard-WSL2   containerd://1.7.23-k3s2
+k3d-mini-nortelog-agent-1    Ready    <none>                 11s   v1.31.5+k3s1   172.24.0.4    <none>        K3s v1.31.5+k3s1   6.18.40.1-microsoft-standard-WSL2   containerd://1.7.23-k3s2
+k3d-mini-nortelog-server-0   Ready    control-plane,master   13s   v1.31.5+k3s1   172.24.0.3    <none>        K3s v1.31.5+k3s1   6.18.40.1-microsoft-standard-WSL2   containerd://1.7.23-k3s2
+kubectl --context k3d-mini-nortelog apply -f k8s/namespace.yaml
+namespace/mini-nortelog created
+kubectl --context k3d-mini-nortelog -n mini-nortelog create secret generic postgres-secret \
+  --from-env-file=.env --dry-run=client -o yaml | \
+  kubectl --context k3d-mini-nortelog label --local -f - -o yaml app=postgres part-of=mini-nortelog | \
+  kubectl --context k3d-mini-nortelog apply -f -
+secret/postgres-secret created
+kubectl --context k3d-mini-nortelog apply -k k8s
+namespace/mini-nortelog unchanged
+configmap/web-html created
+service/adminer created
+service/envios created
+service/postgres created
+service/web created
+persistentvolumeclaim/postgres-data created
+deployment.apps/adminer created
+deployment.apps/envios created
+deployment.apps/postgres created
+deployment.apps/web created
+ingress.networking.k8s.io/nortelog created
+deployment.apps/adminer condition met
+deployment.apps/envios condition met
+timed out waiting for the condition on deployments/postgres
+timed out waiting for the condition on deployments/web
+deployment "adminer" successfully rolled out
+deployment "envios" successfully rolled out
+Waiting for deployment "postgres" rollout to finish: 0 of 1 updated replicas are available...
+deployment "postgres" successfully rolled out
+deployment "web" successfully rolled out
+kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -o wide
+NAME                        READY   STATUS    RESTARTS   AGE     IP          NODE                         NOMINATED NODE   READINESS GATES
+adminer-89689d47-dkz6j      1/1     Running   0          3m37s   10.42.2.3   k3d-mini-nortelog-agent-1    <none>           <none>
+envios-56d965bb45-gprn6     1/1     Running   0          3m37s   10.42.2.4   k3d-mini-nortelog-agent-1    <none>           <none>
+envios-56d965bb45-j69df     1/1     Running   0          3m37s   10.42.0.4   k3d-mini-nortelog-agent-0    <none>           <none>
+envios-56d965bb45-l7fdp     1/1     Running   0          3m37s   10.42.1.4   k3d-mini-nortelog-server-0   <none>           <none>
+postgres-59544cfdff-s8klm   1/1     Running   0          3m37s   10.42.2.7   k3d-mini-nortelog-agent-1    <none>           <none>
+web-6fcb585bc-75rhb         1/1     Running   0          3m37s   10.42.2.5   k3d-mini-nortelog-agent-1    <none>           <none>
+web-6fcb585bc-frxqg         1/1     Running   0          3m37s   10.42.0.5   k3d-mini-nortelog-agent-0    <none>           <none>
+Comprobando el entorno en el puerto 8080:
+  OK     Traefik (http://localhost:8080)               HTTP 404
+  OK     http://web.nortelog.localhost:8080            HTTP 200
+  OK     http://envios.nortelog.localhost:8080         HTTP 200
+  OK     http://adminer.nortelog.localhost:8080        HTTP 200
+Todo responde correctamente.
+Reconstrucción total (make cluster secret deploy test): 244 s (4 min 4 s)
