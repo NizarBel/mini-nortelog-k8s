@@ -11,5 +11,9 @@ resources:
   # Seguimiento de envíos
   - envios/deployment.yaml
   - envios/service.yaml
+  # Base de datos (el Secret postgres-secret NO está aquí: lo crea "make secret")
+  - postgres/pvc.yaml
+  - postgres/deployment.yaml
+  - postgres/service.yaml
   # Acceso desde el navegador
   - ingress.yaml
