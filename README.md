@@ -116,7 +116,7 @@ sudo install -m 0755 kubectl /usr/local/bin/kubectl
 ```bash
 git clone https://github.com/NizarBel/mini-nortelog-k8s.git
 cd mini-nortelog-k8s
-
+cp .env.example .env
 make cluster secret deploy test
 ```
 
