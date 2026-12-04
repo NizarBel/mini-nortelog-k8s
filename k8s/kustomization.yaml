@@ -8,5 +8,8 @@ resources:
   - web/configmap.yaml
   - web/deployment.yaml
   - web/service.yaml
+  # Seguimiento de envíos
+  - envios/deployment.yaml
+  - envios/service.yaml
   # Acceso desde el navegador
   - ingress.yaml
