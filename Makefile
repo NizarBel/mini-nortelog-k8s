@@ -52,9 +52,7 @@ db-test: ## Comprueba PostgreSQL y que Adminer lo alcanza por el nombre del Serv
 	$(KUBECTL) -n $(NAMESPACE) exec deploy/postgres -- \
 	  sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc "SELECT version();"'
 	@echo "Adminer -> PostgreSQL por el nombre del Service:"
-	$(KUBECTL) -n $(NAMESPACE) exec deploy/adminer -- \
-	  php -r '$$ip = gethostbyname("postgres"); $$s = @fsockopen("postgres", 5432, $$e, $$m, 5); \
-	  echo "postgres -> $$ip:5432 " . ($$s ? "conecta" : "NO conecta") . PHP_EOL; exit($$s ? 0 : 1);'
+	$(KUBECTL) -n $(NAMESPACE) exec deploy/adminer -- php -r "$$(cat scripts/adminer-check.php)"
 
 psql: ## Abre una consola psql dentro del Pod de PostgreSQL
 	$(KUBECTL) -n $(NAMESPACE) exec -it deploy/postgres -- \
