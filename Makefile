@@ -8,7 +8,9 @@ KUBECTL   := kubectl --context $(CONTEXT)
 PORT      := 8080
 TIMEOUT   := 180s
 # Hosts publicados en el Ingress (se comprueban con "make test")
-HOSTS     := web.nortelog.localhost envios.nortelog.localhost
+HOSTS     := web.nortelog.localhost envios.nortelog.localhost adminer.nortelog.localhost
+# Imágenes que usan los manifiestos (una sola fuente de verdad: k8s/)
+IMAGES    := $(shell grep -rhoE 'image: *[^ ]+' k8s | awk '{print $$2}' | sort -u)
 
 .DEFAULT_GOAL := help
 .PHONY: help cluster secret deploy test db-test psql images stop start destroy status
@@ -46,13 +48,19 @@ deploy: ## Despliega todo con kubectl apply -k y espera a que esté listo
 test: ## Comprueba que Traefik y las URLs del Ingress responden
 	@scripts/smoke-test.sh $(PORT) $(HOSTS)
 
-db-test: ## Comprueba que PostgreSQL acepta consultas con las credenciales del Secret
+db-test: ## Comprueba PostgreSQL y que Adminer lo alcanza por el nombre del Service
 	$(KUBECTL) -n $(NAMESPACE) exec deploy/postgres -- \
 	  sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc "SELECT version();"'
+	@echo "Adminer -> PostgreSQL por el nombre del Service:"
+	$(KUBECTL) -n $(NAMESPACE) exec deploy/adminer -- php -r "$$(cat scripts/adminer-check.php)"
 
 psql: ## Abre una consola psql dentro del Pod de PostgreSQL
 	$(KUBECTL) -n $(NAMESPACE) exec -it deploy/postgres -- \
 	  sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+images: ## Descarga las imágenes y las importa al clúster con k3d image import
+	@for img in $(IMAGES); do echo "docker pull $$img"; docker pull -q $$img || exit 1; done
+	k3d image import --cluster $(CLUSTER) $(IMAGES)
 
 stop: ## Para el clúster sin borrarlo (libera memoria en WSL)
 	k3d cluster stop $(CLUSTER)

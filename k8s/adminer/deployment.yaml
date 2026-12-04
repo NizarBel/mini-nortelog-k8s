@@ -1,0 +1,50 @@
+---
+# Adminer: administración web de PostgreSQL. Se conecta por el nombre del Service (postgres).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adminer
+  labels:
+    app: adminer
+    part-of: mini-nortelog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: adminer
+  template:
+    metadata:
+      labels:
+        app: adminer
+        part-of: mini-nortelog
+    spec:
+      containers:
+        - name: adminer
+          image: adminer:4.8.1
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # Nombre DNS del Service de PostgreSQL, nunca una IP.
+            - name: ADMINER_DEFAULT_SERVER
+              value: postgres
+            - name: ADMINER_DESIGN
+              value: nette
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
