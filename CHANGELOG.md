@@ -10,7 +10,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Runbook `RB-01-despliegue-desde-cero.md`.
 - `docs/pruebas.md` con las 7 pruebas, sus comandos, la salida y la explicación de cada una; evidencias en `docs/evidencias/`.
 - `scripts/pruebas.sh` y el workflow `Pruebas`, que repite las 7 pruebas en un clúster limpio.
-- Memoria del proyecto en Word (`docs/memoria-mini-nortelog.docx`).
+- Memoria del proyecto en Word (`docs/memoria-mini-nortelog.docx`), con las capturas de mi portátil.
+- Evidencias de las 7 pruebas ejecutadas en WSL2 (`docs/evidencias/wsl/`) y capturas (`docs/evidencias/capturas/`). (#22)
+
+### Cambiado
+- `make deploy` espera hasta 300 s: en WSL, la descarga de imágenes de un clúster nuevo superaba los 180 s.
 
 ## [0.4.0] · 2026-12-04 · Adminer e Ingress completo
 

@@ -89,8 +89,8 @@ flowchart TB
 
 | Requisito | Versión probada |
 |---|---|
-| Windows 10/11 con **WSL2 + Ubuntu** (22.04 o 24.04) | Probado en WSL2 con Ubuntu |
-| Docker (Docker Desktop con integración WSL o Docker Engine dentro de WSL) | 24 o superior |
+| Windows 10/11 con **WSL2 + Ubuntu** | Probado en WSL2 con Ubuntu y Docker Desktop 4.95 |
+| Docker (Docker Desktop con integración WSL o Docker Engine dentro de WSL) | Engine 29.8 (24 o superior) |
 | k3d | v5.8.3 |
 | kubectl | v1.31.x |
 | make, curl, git | los de Ubuntu |
@@ -166,7 +166,7 @@ mini-nortelog-k8s/
 │   └── pruebas.sh              # ejecuta las 7 pruebas y guarda las evidencias
 ├── docs/
 │   ├── pruebas.md
-│   ├── evidencias/             # salida de cada prueba (ci/ = GitHub Actions)
+│   ├── evidencias/             # salidas: wsl/ (mi portátil), ci/ (GitHub Actions) y capturas/
 │   ├── memoria-mini-nortelog.docx
 │   └── adr/
 │       └── 001-k3d.md
@@ -182,15 +182,21 @@ mini-nortelog-k8s/
 Todas están documentadas, con comandos, salida y explicación, en **[docs/pruebas.md](docs/pruebas.md)**.
 Se pueden repetir con `scripts/pruebas.sh <1-7|todas>` o desde **Actions → Pruebas → Run workflow**.
 
-| # | Prueba | Resultado |
+| # | Prueba | Resultado en mi portátil (WSL2) |
 |---|---|---|
-| 1 | Autorreparación: borrar un Pod de la web | El ReplicaSet crea otro Pod: 2/2 disponibles en 3 s |
-| 2 | Reparto de carga en Envíos | 12 peticiones repartidas 4/4/4 entre los 3 Pods (round robin) |
+| 1 | Autorreparación: borrar un Pod de la web | El ReplicaSet crea otro Pod: 2/2 disponibles en 16 s |
+| 2 | Reparto de carga en Envíos | 12 peticiones repartidas 4/4/4 entre 3 Pods en 3 nodos |
 | 3 | Escalado 3 → 5 → 2 | 5 Pods disponibles en ~5 s; bajada a 2 inmediata |
 | 4 | Actualización y `rollout undo` | v1.10.3 → v1.11.0 → v1.10.3 sin dejar de responder |
-| 5 | Caída de `agent-1` | Web y envíos siguen respondiendo; Adminer (1 réplica) cae ~5 min 30 s y se recupera solo |
+| 5 | Caída de `agent-1` | ~40 s con fallos puntuales; después todo responde y los Pods se recrean a los ~5 min |
 | 6 | Persistencia en 3 niveles | Los datos sobreviven al borrado del Pod y a `stop/start`, **no** a `destroy` |
-| 7 | Reconstrucción total | De cero a las 3 URLs funcionando en 37 s (en GitHub Actions) |
+| 7 | Reconstrucción total | De cero a las 3 URLs en 4 min 4 s (37 s en GitHub Actions) |
+
+Evidencias: salidas completas en [`docs/evidencias/wsl/`](docs/evidencias/wsl/) y capturas en
+[`docs/evidencias/capturas/`](docs/evidencias/capturas/). La memoria del proyecto está en
+[`docs/memoria-mini-nortelog.docx`](docs/memoria-mini-nortelog.docx).
+
+![Web de NorteLog desde el navegador de Windows](docs/evidencias/capturas/06-navegador-web.png)
 
 ## 8. Limitaciones
 

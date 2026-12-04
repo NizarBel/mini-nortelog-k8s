@@ -1,0 +1,33 @@
+root@Biggone:~/mini-nortelog-k8s# make destroy
+k3d cluster delete mini-nortelog
+INFO[0000] Deleting cluster 'mini-nortelog'
+INFO[0006] Deleting cluster network 'k3d-mini-nortelog'
+INFO[0007] Deleting 1 attached volumes...
+INFO[0007] Successfully deleted cluster mini-nortelog!
+root@Biggone:~/mini-nortelog-k8s# make cluster secret deploy test
+INFO[0000] Using config file k3d/cluster.yaml (k3d.io/v1alpha5#simple)
+INFO[0000] portmapping '8080:80' targets the loadbalancer: defaulting to [servers:*:proxy agents:*:proxy]
+INFO[0000] Created network 'k3d-mini-nortelog'
+INFO[0001] Creating node 'k3d-mini-nortelog-server-0'
+INFO[0001] Creating node 'k3d-mini-nortelog-agent-0'
+INFO[0001] Creating node 'k3d-mini-nortelog-agent-1'
+INFO[0002] Creating LoadBalancer 'k3d-mini-nortelog-serverlb'
+INFO[0004] Starting cluster 'mini-nortelog'
+INFO[0027] Cluster 'mini-nortelog' created successfully!
+NAME                         STATUS   ROLES                  AGE   VERSION        INTERNAL-IP   KERNEL-VERSION                      CONTAINER-RUNTIME
+k3d-mini-nortelog-agent-0    Ready    <none>                 11s   v1.31.5+k3s1   172.24.0.5    6.18.40.1-microsoft-standard-WSL2   containerd://1.7.23-k3s2
+k3d-mini-nortelog-agent-1    Ready    <none>                 10s   v1.31.5+k3s1   172.24.0.4    6.18.40.1-microsoft-standard-WSL2   containerd://1.7.23-k3s2
+k3d-mini-nortelog-server-0   Ready    control-plane,master   15s   v1.31.5+k3s1   172.24.0.3    6.18.40.1-microsoft-standard-WSL2   containerd://1.7.23-k3s2
+namespace/mini-nortelog created
+secret/postgres-secret created
+configmap/web-html created
+service/adminer created
+service/envios created
+service/postgres created
+service/web created
+persistentvolumeclaim/postgres-data created
+deployment.apps/adminer created
+deployment.apps/envios created
+deployment.apps/postgres created
+deployment.apps/web created
+ingress.networking.k8s.io/nortelog created
