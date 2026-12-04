@@ -11,7 +11,7 @@ TIMEOUT   := 180s
 HOSTS     := web.nortelog.localhost envios.nortelog.localhost
 
 .DEFAULT_GOAL := help
-.PHONY: help cluster secret deploy test images stop start destroy status
+.PHONY: help cluster secret deploy test db-test psql images stop start destroy status
 
 help: ## Muestra esta ayuda
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -45,6 +45,14 @@ deploy: ## Despliega todo con kubectl apply -k y espera a que esté listo
 
 test: ## Comprueba que Traefik y las URLs del Ingress responden
 	@scripts/smoke-test.sh $(PORT) $(HOSTS)
+
+db-test: ## Comprueba que PostgreSQL acepta consultas con las credenciales del Secret
+	$(KUBECTL) -n $(NAMESPACE) exec deploy/postgres -- \
+	  sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc "SELECT version();"'
+
+psql: ## Abre una consola psql dentro del Pod de PostgreSQL
+	$(KUBECTL) -n $(NAMESPACE) exec -it deploy/postgres -- \
+	  sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 stop: ## Para el clúster sin borrarlo (libera memoria en WSL)
 	k3d cluster stop $(CLUSTER)
