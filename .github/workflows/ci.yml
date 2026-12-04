@@ -66,9 +66,9 @@ jobs:
       - name: Descargar las imágenes e importarlas al clúster (make images)
         run: make images
 
-      - name: Crear el Secret a partir de .env.example
+      - name: Rellenar .env con valores de prueba y crear el Secret
         run: |
-          cp .env.example .env
+          printf 'POSTGRES_USER=nortelog\nPOSTGRES_PASSWORD=ci-prueba\nPOSTGRES_DB=nortelog\n' > .env
           make secret
 
       - name: Desplegar con kubectl apply -k y esperar a que esté listo
