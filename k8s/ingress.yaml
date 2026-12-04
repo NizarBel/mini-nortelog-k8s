@@ -1,0 +1,25 @@
+---
+# Ingress servido por Traefik, el controlador que ya trae K3s.
+# Navegador (Windows) -> :8080 (WSL) -> loadbalancer de k3d :80 -> Traefik -> Service.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nortelog
+  labels:
+    app: nortelog-ingress
+    part-of: mini-nortelog
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: web.nortelog.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  name: http

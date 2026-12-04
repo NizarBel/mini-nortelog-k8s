@@ -4,3 +4,9 @@ kind: Kustomization
 namespace: mini-nortelog
 resources:
   - namespace.yaml
+  # Web corporativa
+  - web/configmap.yaml
+  - web/deployment.yaml
+  - web/service.yaml
+  # Acceso desde el navegador
+  - ingress.yaml
