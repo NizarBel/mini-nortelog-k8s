@@ -1,0 +1,87 @@
+---
+# CI de mini-nortelog-k8s: valida los manifiestos y despliega todo en un clúster k3d limpio.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  K3D_VERSION: v5.8.3
+  KUBECTL_VERSION: v1.31.5
+  KUBECONFORM_VERSION: v0.6.7
+  GITLEAKS_VERSION: 8.21.2
+
+jobs:
+  validar:
+    name: validar
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el código (con todo el historial, para gitleaks)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: yamllint
+        run: |
+          pipx install yamllint==1.35.1
+          yamllint --strict .
+
+      - name: kubeconform
+        run: |
+          url="https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}"
+          curl -sSL "${url}/kubeconform-linux-amd64.tar.gz" | tar xz kubeconform
+          kubectl kustomize k8s > /tmp/manifiestos.yaml
+          ./kubeconform -strict -summary -kubernetes-version "${KUBECTL_VERSION#v}" /tmp/manifiestos.yaml
+
+      - name: gitleaks (todo el historial)
+        run: |
+          url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          curl -sSL "${url}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar xz gitleaks
+          ./gitleaks detect --source . --redact --verbose --no-banner
+
+  desplegar:
+    name: desplegar
+    needs: validar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar k3d y kubectl
+        run: |
+          curl -sSL https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | TAG="${K3D_VERSION}" bash
+          curl -sSLo kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          sudo install -m 0755 kubectl /usr/local/bin/kubectl
+          k3d version
+          kubectl version --client
+
+      - name: Crear el clúster con k3d/cluster.yaml
+        run: make cluster
+
+      - name: Crear el Secret a partir de .env.example
+        run: |
+          cp .env.example .env
+          make secret
+
+      - name: Desplegar con kubectl apply -k y esperar a que esté listo
+        run: make deploy
+
+      - name: Comprobar con curl que los servicios responden
+        run: make test
+
+      - name: Diagnóstico (solo si algo ha fallado)
+        if: failure()
+        run: |
+          kubectl get nodes -o wide || true
+          kubectl get all,ingress,pvc -A -o wide || true
+          kubectl -n mini-nortelog describe pods || true
+          kubectl get events -A --sort-by=.lastTimestamp | tail -n 50 || true
+
+      - name: Borrar el clúster
+        if: always()
+        run: make destroy || true
