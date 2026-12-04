@@ -1,0 +1,17 @@
+---
+# Volumen de datos de PostgreSQL. local-path (incluido en K3s) crea un directorio en el
+# nodo donde se programa el Pod: dentro del contenedor Docker de ese nodo de k3d.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+  labels:
+    app: postgres
+    part-of: mini-nortelog
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi

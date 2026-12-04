@@ -74,6 +74,9 @@ jobs:
       - name: Comprobar con curl que los servicios responden
         run: make test
 
+      - name: Comprobar que PostgreSQL responde
+        run: make db-test
+
       - name: Diagnóstico (solo si algo ha fallado)
         if: failure()
         run: |
