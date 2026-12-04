@@ -1,0 +1,51 @@
+---
+# Ejecuta las 7 pruebas de docs/pruebas.md en un clúster k3d limpio y guarda las salidas
+# como artefacto. Se lanza a mano (Actions > Pruebas > Run workflow) o al cambiar el script.
+name: Pruebas
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/pruebas.sh
+      - .github/workflows/pruebas.yml
+
+permissions:
+  contents: read
+
+env:
+  K3D_VERSION: v5.8.3
+  KUBECTL_VERSION: v1.31.5
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar k3d y kubectl
+        run: |
+          curl -sSL https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | TAG="${K3D_VERSION}" bash
+          curl -sSLo kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          sudo install -m 0755 kubectl /usr/local/bin/kubectl
+
+      - name: Levantar el entorno (make cluster secret deploy test)
+        run: |
+          cp .env.example .env
+          make cluster secret deploy test
+
+      - name: Ejecutar las 7 pruebas
+        run: scripts/pruebas.sh todas
+
+      - name: Guardar las evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-pruebas
+          path: docs/evidencias/
+
+      - name: Borrar el clúster
+        if: always()
+        run: make destroy || true
