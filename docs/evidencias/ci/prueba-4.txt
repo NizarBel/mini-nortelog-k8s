@@ -1,0 +1,70 @@
+# Evidencia de la prueba 4 · 2026-12-04 08:31:02 · runnervmdxvd2
+
+=== Prueba 4 · Actualización y vuelta atrás de Envíos (2026-12-04 08:31:02) ===
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get deploy envios -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+traefik/whoami:v1.10.3
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog annotate deploy/envios kubernetes.io/change-cause='Versión inicial v1.10.3' --overwrite
+deployment.apps/envios annotated
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog set image deploy/envios whoami=traefik/whoami:v1.11.0
+deployment.apps/envios image updated
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog annotate deploy/envios kubernetes.io/change-cause='Actualización a v1.11.0' --overwrite
+deployment.apps/envios annotated
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog rollout status deploy/envios --timeout=180s
+Waiting for deployment "envios" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "envios" rollout to finish: 1 old replicas are pending termination...
+deployment "envios" successfully rolled out
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -l app=envios -o custom-columns=POD:.metadata.name,IMAGEN:.spec.containers[0].image
+POD                       IMAGEN
+envios-56d965bb45-rt79n   traefik/whoami:v1.10.3
+envios-5b5d84dd75-h9hrv   traefik/whoami:v1.11.0
+envios-5b5d84dd75-l4l6t   traefik/whoami:v1.11.0
+envios-5b5d84dd75-rcvxn   traefik/whoami:v1.11.0
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog rollout history deploy/envios
+deployment.apps/envios 
+REVISION  CHANGE-CAUSE
+1         Versión inicial v1.10.3
+2         Actualización a v1.11.0
+
+Envíos durante la nueva versión: HTTP 200
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog rollout undo deploy/envios
+deployment.apps/envios rolled back
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog rollout status deploy/envios --timeout=180s
+Waiting for deployment "envios" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "envios" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "envios" rollout to finish: 1 old replicas are pending termination...
+deployment "envios" successfully rolled out
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog get pods -l app=envios -o custom-columns=POD:.metadata.name,IMAGEN:.spec.containers[0].image
+POD                       IMAGEN
+envios-56d965bb45-2kpbc   traefik/whoami:v1.10.3
+envios-56d965bb45-cwbmr   traefik/whoami:v1.10.3
+envios-56d965bb45-tt5tw   traefik/whoami:v1.10.3
+envios-5b5d84dd75-rcvxn   traefik/whoami:v1.11.0
+
+$ kubectl --context k3d-mini-nortelog -n mini-nortelog rollout history deploy/envios
+deployment.apps/envios 
+REVISION  CHANGE-CAUSE
+2         Actualización a v1.11.0
+3         Versión inicial v1.10.3
+
+Envíos tras el undo: HTTP 200
