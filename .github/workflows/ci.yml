@@ -63,6 +63,9 @@ jobs:
       - name: Crear el clúster con k3d/cluster.yaml
         run: make cluster
 
+      - name: Descargar las imágenes e importarlas al clúster (make images)
+        run: make images
+
       - name: Crear el Secret a partir de .env.example
         run: |
           cp .env.example .env
@@ -74,7 +77,7 @@ jobs:
       - name: Comprobar con curl que los servicios responden
         run: make test
 
-      - name: Comprobar que PostgreSQL responde
+      - name: Comprobar PostgreSQL y la conexión desde Adminer
         run: make db-test
 
       - name: Diagnóstico (solo si algo ha fallado)
