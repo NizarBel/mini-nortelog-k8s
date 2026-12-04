@@ -6,7 +6,7 @@ NAMESPACE := mini-nortelog
 CONTEXT   := k3d-$(CLUSTER)
 KUBECTL   := kubectl --context $(CONTEXT)
 PORT      := 8080
-TIMEOUT   := 180s
+TIMEOUT   := 300s
 # Hosts publicados en el Ingress (se comprueban con "make test")
 HOSTS     := web.nortelog.localhost envios.nortelog.localhost adminer.nortelog.localhost
 # Imágenes que usan los manifiestos (una sola fuente de verdad: k8s/)
