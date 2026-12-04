@@ -1,0 +1,70 @@
+---
+# index.html de la web corporativa: nginx lo sirve desde este ConfigMap.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-html
+  labels:
+    app: web
+    part-of: mini-nortelog
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>NorteLog · Logística del norte</title>
+      <style>
+        :root { --azul: #0b3d5c; --acento: #f2a541; --fondo: #f4f6f8; --texto: #1d2a33; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+               background: var(--fondo); color: var(--texto); line-height: 1.55; }
+        header { background: var(--azul); color: #fff; padding: 3rem 1.5rem 2.5rem; }
+        header .marca { font-size: .85rem; letter-spacing: .2em; text-transform: uppercase;
+                        color: var(--acento); margin: 0 0 .5rem; }
+        header h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); }
+        header p { margin: .5rem 0 0; max-width: 40rem; opacity: .9; }
+        main { max-width: 60rem; margin: 0 auto; padding: 2rem 1.5rem; }
+        .servicios { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+        .tarjeta { background: #fff; border-radius: .75rem; padding: 1.25rem;
+                   border-top: 4px solid var(--acento); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .tarjeta h2 { margin: 0 0 .5rem; font-size: 1.1rem; color: var(--azul); }
+        .tarjeta a { color: var(--azul); font-weight: 600; }
+        footer { max-width: 60rem; margin: 0 auto; padding: 1.5rem; font-size: .9rem;
+                 color: #5a6b77; border-top: 1px solid #dde3e8; }
+        code { background: #e8edf1; padding: .1rem .35rem; border-radius: .25rem; }
+      </style>
+    </head>
+    <body>
+      <header>
+        <p class="marca">NorteLog</p>
+        <h1>Logística del norte, sin retrasos</h1>
+        <p>Transporte y seguimiento de envíos para empresas. Esta web se sirve desde
+           nginx en un clúster de Kubernetes (k3d + K3s).</p>
+      </header>
+      <main>
+        <section class="servicios">
+          <article class="tarjeta">
+            <h2>Web corporativa</h2>
+            <p>nginx con 2 réplicas; esta página viene de un ConfigMap.</p>
+          </article>
+          <article class="tarjeta">
+            <h2>Seguimiento de envíos</h2>
+            <p>3 réplicas que dicen qué Pod atiende cada petición.</p>
+            <a href="http://envios.nortelog.localhost:8080">Abrir envíos →</a>
+          </article>
+          <article class="tarjeta">
+            <h2>Base de datos</h2>
+            <p>PostgreSQL con volumen persistente, administrado con Adminer.</p>
+            <a href="http://adminer.nortelog.localhost:8080">Abrir Adminer →</a>
+          </article>
+        </section>
+      </main>
+      <footer>
+        <p><strong>NorteLog</strong> es una empresa ficticia: proyecto formativo de ASIR.</p>
+        <p>Autor: <strong>NizarBel</strong> · Fecha: 4 de diciembre de 2026 ·
+           Namespace <code>mini-nortelog</code></p>
+      </footer>
+    </body>
+    </html>
