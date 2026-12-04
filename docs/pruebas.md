@@ -3,26 +3,28 @@
 Cada prueba incluye los comandos, la salida relevante y la explicación del resultado.
 
 **De dónde salen las evidencias.** Las pruebas se ejecutan con `scripts/pruebas.sh <1-7|todas>`, que muestra cada
-comando como en una terminal y guarda la salida completa:
+comando como en una terminal y guarda la salida completa. Las he ejecutado en dos entornos con el mismo clúster
+(mismo `k3d/cluster.yaml`, K3s v1.31.5, 1 server y 2 agents):
 
-| Entorno | Salida completa | Cómo se obtuvo |
+| Entorno | Salida completa | Capturas |
 |---|---|---|
-| GitHub Actions (clúster k3d limpio, `ubuntu-24.04`) | [`docs/evidencias/ci/`](evidencias/ci/) | Workflow [Pruebas](../.github/workflows/pruebas.yml), ejecución del 2026-12-04 |
-| Mi equipo (WSL2 + Ubuntu) | `docs/evidencias/prueba-N.txt` y capturas en [`docs/evidencias/capturas/`](evidencias/capturas/) | `scripts/pruebas.sh todas` |
+| **Mi portátil** (Windows + WSL2 Ubuntu, Docker Desktop 4.95), 2026-12-04 | [`docs/evidencias/wsl/`](evidencias/wsl/) | [`docs/evidencias/capturas/`](evidencias/capturas/) |
+| GitHub Actions (clúster k3d limpio, `ubuntu-24.04`), 2026-12-04 | [`docs/evidencias/ci/`](evidencias/ci/) | — |
 
-El clúster es el mismo en los dos entornos (mismo `k3d/cluster.yaml`, K3s v1.31.5, 1 server y 2 agents), así que los
-resultados coinciden. Lo único que cambia son los tiempos de descarga de imágenes. En las salidas de abajo,
+Los comportamientos coinciden; cambian los tiempos (sobre todo la descarga de imágenes) y en qué nodo cae cada Pod.
+Las salidas de cada apartado de abajo son las de GitHub Actions; las de mi portátil están completas en
+`docs/evidencias/wsl/` y resumidas en la tabla y en [Resultados en mi portátil](#resultados-en-mi-portátil-wsl2).
 `$K` significa `kubectl --context k3d-mini-nortelog -n mini-nortelog`.
 
-| # | Prueba | Resultado |
-|---|---|---|
-| 1 | Autorreparación | ✅ Pod nuevo y 2/2 réplicas disponibles en **3 s** |
-| 2 | Reparto de carga | ✅ 12 peticiones repartidas **4/4/4** entre los 3 Pods |
-| 3 | Escalado 3 → 5 → 2 | ✅ 5 Pods en ~5 s; reducción a 2 inmediata |
-| 4 | Actualización y vuelta atrás | ✅ v1.10.3 → v1.11.0 → v1.10.3 sin dejar de responder (HTTP 200) |
-| 5 | Caída de `agent-1` | ✅ Web y envíos siguen respondiendo; Adminer cae **~5 min 30 s** y se recupera solo |
-| 6 | Persistencia | ✅ Sobrevive a borrar el Pod y a `stop/start`; ❌ no sobrevive a `destroy` (esperado) |
-| 7 | Reconstrucción total | ✅ De cero a las 3 URLs en **37 s** (CI) |
+| # | Prueba | Mi portátil (WSL2) | GitHub Actions |
+|---|---|---|---|
+| 1 | Autorreparación | ✅ 2/2 réplicas en **16 s** (el nodo descargó nginx: 12,6 s) | ✅ 2/2 en 3 s |
+| 2 | Reparto de carga | ✅ **4/4/4** entre 3 Pods en 3 nodos | ✅ 4/4/4 |
+| 3 | Escalado 3 → 5 → 2 | ✅ 5 Pods en ~5 s; bajada a 2 inmediata | ✅ igual |
+| 4 | Actualización y vuelta atrás | ✅ sin cortes (HTTP 200) en los dos sentidos | ✅ igual |
+| 5 | Caída de `agent-1` | ✅ ~40 s con fallos puntuales; después todo responde (Adminer y PostgreSQL estaban en otro nodo) | ✅ Adminer (1 réplica, en el nodo caído) sin servicio ~5 min 30 s |
+| 6 | Persistencia | ✅ Pod borrado y `stop/start`; ❌ `destroy` (esperado) | ✅ / ❌ igual |
+| 7 | Reconstrucción total | ✅ **4 min 4 s** | ✅ 37 s |
 
 ---
 
@@ -365,6 +367,40 @@ precargan desde la caché de Docker. Que la reconstrucción sea tan rápida y re
 «todo como código»: clúster, manifiestos y Makefile en Git.
 
 ---
+
+## Resultados en mi portátil (WSL2)
+
+Salidas completas en [`docs/evidencias/wsl/`](evidencias/wsl/) y capturas en [`docs/evidencias/capturas/`](evidencias/capturas/).
+
+- **Prueba 1.** El Pod nuevo se programó en `agent-0`, que no tenía la imagen de nginx: los eventos muestran
+  `Successfully pulled image "nginx:1.27.3-alpine" in 12.614s`, por eso tardó 16 s en vez de 3 s.
+- **Prueba 2.** Las 12 peticiones, en orden cíclico, 4 a cada Pod (`agent-0`, `server-0` y `agent-1`). En el navegador
+  se ve lo mismo ([captura 9](evidencias/capturas/09-envios-pod-1.png) y [captura 10](evidencias/capturas/10-envios-pod-2.png)):
+  cambia el Pod y también la red de la IP (`10.42.2.x` frente a `10.42.0.x`), porque cada nodo tiene su propio rango.
+- **Prueba 5.** En `agent-1` solo había una réplica de la web y otra de envíos:
+
+  ```text
+  t(s)   hora      web    envios  adminer  postgres  estado del nodo
+  2      11:03:47  200    200     200      ok        Ready
+  20     11:04:05  000    000     200      ok        Ready
+  41     11:04:26  000    200     200      ok        Ready
+  59     11:04:44  200    200     200      ok        NotReady
+  ...    (todo 200 cada 15 s hasta el final)
+  ```
+
+  A los ~5 min 36 s llegaron los `TaintManagerEviction` y se recrearon los Pods en otros nodos. Al arrancar el nodo,
+  todo quedó disponible en 7 s.
+- **Prueba 6.** El volumen estaba en `agent-1` (47 MB). Al borrar el Pod, el nuevo volvió a `agent-1` (por la
+  `nodeAffinity` del PV) y los datos seguían; también tras `stop/start`. Tras `destroy` el clúster nuevo creó otro PV
+  (`pvc-aa1b52d0-…` en lugar de `pvc-d0526d67-…`) y `SELECT * FROM envios` dio `relation "envios" does not exist`.
+- **Prueba 7.** 4 min 4 s, casi todo descargando imágenes. En las pruebas 6 y 7, `kubectl wait` llegó a su límite de
+  180 s (`timed out waiting for the condition on deployments/postgres`) aunque todo terminó arrancando; por eso
+  `make deploy` espera ahora hasta 300 s. Con `make cluster images secret deploy` las imágenes se importan desde la
+  caché de Docker y no hay que descargarlas en cada clúster nuevo.
+
+**Problema encontrado:** la primera vez el clúster ya existía y cambié la contraseña en `.env`. El Secret se actualizó,
+pero PostgreSQL seguía con la antigua: la imagen solo aplica `POSTGRES_PASSWORD` al **inicializar** el volumen. Se
+resolvió con `make destroy` y `make cluster secret deploy test` (volumen nuevo).
 
 ## Cómo repetir las pruebas
 
